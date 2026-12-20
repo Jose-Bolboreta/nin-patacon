@@ -1,0 +1,24 @@
+NIN PATACÓN — PROTOTIPO WEB
+
+Contenido:
+- index.html: abre este archivo en un navegador moderno.
+- data.json: copia de los 100 números y los 10 integrantes.
+- manifest.webmanifest: manifiesto básico para instalación PWA cuando se aloje en HTTPS.
+
+Números incluidos: 100, ordenados por terminación 00–99.
+Correcciones incorporadas:
+- 05160
+- 77663
+- 36265
+
+Uso:
+1. Abre index.html en un navegador.
+2. Introduce el premio bruto (€) de cada décimo.
+3. La aplicación calcula el premio total y el 10% de cada integrante.
+4. Usa “Exportar copia” para guardar los datos introducidos.
+
+IMPORTANTE:
+Esta es una versión local de prueba. Los datos se guardan en el navegador del dispositivo.
+No hay sincronización entre los diez móviles, usuarios/contraseñas ni conexión automática
+con SELAE. Para compartirla de verdad habrá que publicarla en un alojamiento HTTPS y
+añadir una base de datos y permisos (Jose administrador; resto solo lectura).

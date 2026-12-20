@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123c35"><link rel="manifest" href="manifest.webmanifest">
+<title>Nin Patacón</title>
+<style>
+:root{--green:#123c35;--gold:#e4bd62;--bg:#f4f6f3;--ink:#17231f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,Arial}
+header{background:var(--green);color:white;padding:24px 18px 20px;text-align:center}
+header h1{margin:0;font-size:30px;letter-spacing:.4px}header p{margin:6px 0 0;color:#e8e4d7}
+main{max-width:900px;margin:auto;padding:16px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat,.panel{background:white;border-radius:14px;padding:15px;box-shadow:0 2px 9px #13251b0d}
+.stat small{display:block;color:#68756f}.stat strong{font-size:23px}
+.panel{margin-top:14px}.panel h2{margin:0 0 12px;font-size:19px}
+.members{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.member{padding:10px;background:#f2f5f2;border-radius:9px;display:flex;justify-content:space-between}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+input,button{font:inherit;border-radius:9px;border:1px solid #cbd4ce;padding:10px}
+input[type=search]{flex:1;min-width:170px}button{background:var(--green);color:white;border:0;cursor:pointer}
+button.secondary{background:#e8eee9;color:var(--green)}button.danger{background:#8c302b}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:9px 7px;border-bottom:1px solid #e8ede9}
+th{font-size:13px;color:#627068}td input{width:125px;padding:7px}
+.note{font-size:13px;color:#64716a;line-height:1.45}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media(min-width:650px){.stats{grid-template-columns:repeat(4,1fr)}.members{grid-template-columns:repeat(5,1fr)}}
+</style></head>
+<body><header><h1>🍀 Nin Patacón</h1><p>Sorteo del Niño · 6 de enero de 2027</p></header>
+<main>
+<section class="stats">
+<div class="stat"><small>Décimos</small><strong id="count">100</strong></div>
+<div class="stat"><small>Premio total bruto</small><strong id="total">0,00 €</strong></div>
+<div class="stat"><small>Premio por integrante</small><strong id="share">0,00 €</strong></div>
+<div class="stat"><small>Participación</small><strong>10 %</strong></div>
+</section>
+<section class="panel"><h2>Integrantes</h2><div class="members" id="members"></div></section>
+<section class="panel"><h2>Los 100 números</h2>
+<p class="note">Introduce el premio bruto correspondiente a cada décimo. Los importes se suman automáticamente y se reparte el total a partes iguales entre los 10 integrantes.</p>
+<div class="controls"><input id="search" type="search" placeholder="Buscar número o terminación"><button class="secondary" id="export">Exportar copia</button><button class="secondary" id="importBtn">Importar copia</button><input id="importFile" type="file" accept="application/json" hidden></div>
+<div style="overflow:auto"><table><thead><tr><th>Terminación</th><th>Número</th><th>Premio bruto (€)</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="actions"><button id="clear" class="danger">Borrar premios introducidos</button></div>
+</section>
+<section class="panel"><h2>Reparto</h2><div id="breakdown"></div></section>
+<p class="note">Esta versión guarda los datos en el navegador de este dispositivo. No sincroniza automáticamente con los móviles de los demás integrantes ni consulta todavía los resultados oficiales de SELAE. Conserva una copia exportada para no perder los importes.</p>
+</main>
+<script>
+const initial = {"peña": "Nin Patacón", "sorteo": "Sorteo del Niño · 6 de enero de 2027", "members": ["Jose", "Arturo", "Eduardo", "Campaña", "Anxo", "Lolo", "Toni", "Mauro", "Héctor", "Ferreiro"], "share_percent": 10, "numbers": [{"number": "58000", "prize": 0}, {"number": "16001", "prize": 0}, {"number": "76502", "prize": 0}, {"number": "23403", "prize": 0}, {"number": "28804", "prize": 0}, {"number": "62805", "prize": 0}, {"number": "87306", "prize": 0}, {"number": "04507", "prize": 0}, {"number": "69708", "prize": 0}, {"number": "13809", "prize": 0}, {"number": "03910", "prize": 0}, {"number": "59311", "prize": 0}, {"number": "31712", "prize": 0}, {"number": "93113", "prize": 0}, {"number": "75114", "prize": 0}, {"number": "49415", "prize": 0}, {"number": "54516", "prize": 0}, {"number": "34117", "prize": 0}, {"number": "46218", "prize": 0}, {"number": "03419", "prize": 0}, {"number": "50820", "prize": 0}, {"number": "85521", "prize": 0}, {"number": "23822", "prize": 0}, {"number": "38823", "prize": 0}, {"number": "15424", "prize": 0}, {"number": "82125", "prize": 0}, {"number": "16126", "prize": 0}, {"number": "98527", "prize": 0}, {"number": "59028", "prize": 0}, {"number": "45629", "prize": 0}, {"number": "88330", "prize": 0}, {"number": "98631", "prize": 0}, {"number": "49132", "prize": 0}, {"number": "16133", "prize": 0}, {"number": "01534", "prize": 0}, {"number": "67335", "prize": 0}, {"number": "38636", "prize": 0}, {"number": "78937", "prize": 0}, {"number": "05038", "prize": 0}, {"number": "54139", "prize": 0}, {"number": "04540", "prize": 0}, {"number": "66941", "prize": 0}, {"number": "86842", "prize": 0}, {"number": "73843", "prize": 0}, {"number": "75644", "prize": 0}, {"number": "78445", "prize": 0}, {"number": "22246", "prize": 0}, {"number": "93547", "prize": 0}, {"number": "96548", "prize": 0}, {"number": "27149", "prize": 0}, {"number": "12250", "prize": 0}, {"number": "17851", "prize": 0}, {"number": "86752", "prize": 0}, {"number": "26353", "prize": 0}, {"number": "98354", "prize": 0}, {"number": "01855", "prize": 0}, {"number": "31356", "prize": 0}, {"number": "15757", "prize": 0}, {"number": "99158", "prize": 0}, {"number": "13459", "prize": 0}, {"number": "05160", "prize": 0}, {"number": "17561", "prize": 0}, {"number": "25662", "prize": 0}, {"number": "77663", "prize": 0}, {"number": "08464", "prize": 0}, {"number": "36265", "prize": 0}, {"number": "25866", "prize": 0}, {"number": "60567", "prize": 0}, {"number": "20168", "prize": 0}, {"number": "87469", "prize": 0}, {"number": "30970", "prize": 0}, {"number": "43271", "prize": 0}, {"number": "01172", "prize": 0}, {"number": "24473", "prize": 0}, {"number": "56274", "prize": 0}, {"number": "73075", "prize": 0}, {"number": "15376", "prize": 0}, {"number": "41577", "prize": 0}, {"number": "31078", "prize": 0}, {"number": "51779", "prize": 0}, {"number": "79980", "prize": 0}, {"number": "30981", "prize": 0}, {"number": "18982", "prize": 0}, {"number": "07483", "prize": 0}, {"number": "52584", "prize": 0}, {"number": "87485", "prize": 0}, {"number": "22586", "prize": 0}, {"number": "49387", "prize": 0}, {"number": "98688", "prize": 0}, {"number": "99489", "prize": 0}, {"number": "86490", "prize": 0}, {"number": "29091", "prize": 0}, {"number": "48392", "prize": 0}, {"number": "07293", "prize": 0}, {"number": "51994", "prize": 0}, {"number": "80795", "prize": 0}, {"number": "98796", "prize": 0}, {"number": "38997", "prize": 0}, {"number": "05798", "prize": 0}, {"number": "15499", "prize": 0}]};
+let state = JSON.parse(localStorage.getItem('ninPatacon') || 'null') || initial;
+const euro = n => new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(n);
+function save(){localStorage.setItem('ninPatacon',JSON.stringify(state));render();}
+function total(){return state.numbers.reduce((s,x)=>s+(Number(x.prize)||0),0);}
+function render(){
+ document.getElementById('count').textContent=state.numbers.length;
+ document.getElementById('total').textContent=euro(total());
+ document.getElementById('share').textContent=euro(total()/10);
+ document.getElementById('members').innerHTML=state.members.map(n=>`<div class="member"><span>${n}</span><b>10 %</b></div>`).join('');
+ document.getElementById('breakdown').innerHTML=`<p><b>Premio total:</b> ${euro(total())}</p>`+state.members.map(n=>`<div class="member"><span>${n}</span><b>${euro(total()/10)}</b></div>`).join('');
+ const q=document.getElementById('search').value.trim();
+ document.getElementById('rows').innerHTML=state.numbers.filter(x=>!q||x.number.includes(q)||x.number.slice(-2)===q).map(x=>`<tr><td>${x.number.slice(-2)}</td><td><b>${x.number}</b></td><td><input aria-label="Premio ${x.number}" type="number" min="0" step="0.01" value="${Number(x.prize)||0}" data-num="${x.number}"></td></tr>`).join('');
+ document.querySelectorAll('[data-num]').forEach(el=>el.addEventListener('change',e=>{let item=state.numbers.find(x=>x.number===e.target.dataset.num);item.prize=Math.max(0,Number(e.target.value)||0);save();}));
+}
+document.getElementById('search').addEventListener('input',render);
+document.getElementById('export').onclick=()=>{let b=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='nin-patacon-copia.json';a.click();URL.revokeObjectURL(a.href);};
+document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();
+document.getElementById('importFile').onchange=async e=>{try{let x=JSON.parse(await e.target.files[0].text());if(x.numbers?.length===100&&x.members?.length===10){state=x;save();}else alert('La copia no tiene el formato esperado.');}catch{alert('No se pudo leer el archivo.');}};
+document.getElementById('clear').onclick=()=>{if(confirm('¿Borrar todos los premios introducidos?')){state.numbers.forEach(x=>x.prize=0);save();}};
+render();
+</script></body></html>
