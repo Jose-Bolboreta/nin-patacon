@@ -6,15 +6,36 @@ body{margin:0;background:#f2f5f9;color:#172536;font-family:system-ui}header{back
 <section id="app"><div class="card"><button id="logout" class="secondary" style="float:right">Salir</button><h2 id="welcome"></h2><p id="role"></p></div>
 <div class="card"><h2>Resumen de premios</h2><div class="stats"><div class="stat">Números<b id="count">100</b></div><div class="stat">Premio total bruto<b id="total">0,00 €</b></div><div class="stat">Parte de cada integrante (10 %)<b id="share">0,00 €</b></div></div><small>Importes brutos registrados. No se calculan retenciones fiscales.</small></div>
 <div class="card"><h2>Los 100 números</h2><div style="overflow:auto"><table><thead><tr><th>Número</th><th class="right">Premio (€)</th><th id="editHead" style="display:none">Acción</th></tr></thead><tbody id="numbers"></tbody></table></div></div>
-<div class="card"><h2>Integrantes</h2><table><tbody id="members"></tbody></table></div><p id="appStatus"></p></section></main>
+<div class="card"><h2>Integrantes</h2><table><tbody id="members"></tbody></table></div><div class="card" id="autoCard" style="display:none">
+  <h2>Consulta automática de premios</h2>
+  <p>Consulta los premios oficiales del Sorteo del Niño.</p>
+  <button id="autoBtn">Consultar premios automáticamente</button>
+  <p id="autoStatus"></p>
+</div>
+<p id="appStatus"></p></section></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 const sb=window.supabase.createClient("https://xsjrafhyhzcebyzkrzgh.supabase.co","sb_publishable_yRBFmuN67NsQYZEjGJTDrA_kMLYrhHz"),$=x=>document.getElementById(x),eur=n=>Number(n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'});let member,channel;
 function msg(el,s,c){$(el).textContent=s;$(el).className=c||''}
-async function load(){let [t,m]=await Promise.all([sb.from('ticket_numbers').select('number,prize_euros').order('number'),sb.from('peña_members').select('name').order('id')]);if(t.error)throw t.error;if(m.error)throw m.error;let rows=t.data,total=rows.reduce((a,x)=>a+Number(x.prize_euros||0),0);$('count').textContent=rows.length;$('total').textContent=eur(total);$('share').textContent=eur(total/10);$('members').innerHTML=m.data.map(x=>'<tr><td>'+esc(x.name)+'</td><td>10 %</td></tr>').join('');let admin=member.role==='admin';$('editHead').style.display=admin?'table-cell':'none';$('numbers').innerHTML=rows.map(x=>'<tr><td><b>'+x.number+'</b></td><td class="right">'+eur(x.prize_euros)+'</td>'+(admin?'<td><button class="secondary" data-n="'+x.number+'">Editar</button></td>':'')+'</tr>').join('');if(admin)document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>edit(b.dataset.n,rows));}
+async function load(){let [t,m]=await Promise.all([sb.from('ticket_numbers').select('number,prize_euros').order('number'),sb.from('peña_members').select('name').order('id')]);if(t.error)throw t.error;if(m.error)throw m.error;let rows=t.data,total=rows.reduce((a,x)=>a+Number(x.prize_euros||0),0);$('count').textContent=rows.length;$('total').textContent=eur(total);$('share').textContent=eur(total/10);$('members').innerHTML=m.data.map(x=>'<tr><td>'+esc(x.name)+'</td><td>10 %</td></tr>').join('');let admin=member.role==='admin';
+                      $('autoCard').style.display=admin?'block':'none';$('editHead').style.display=admin?'table-cell':'none';$('numbers').innerHTML=rows.map(x=>'<tr><td><b>'+x.number+'</b></td><td class="right">'+eur(x.prize_euros)+'</td>'+(admin?'<td><button class="secondary" data-n="'+x.number+'">Editar</button></td>':'')+'</tr>').join('');if(admin)document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>edit(b.dataset.n,rows));}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function edit(n,rows){let r=rows.find(x=>x.number===n),v=prompt('Premio bruto del décimo '+n+' (€):',r.prize_euros);if(v===null)return;let amount=Number(v.replace(',','.'));if(!Number.isFinite(amount)||amount<0){alert('Importe no válido');return}let {error}=await sb.from('ticket_numbers').update({prize_euros:amount}).eq('number',n);if(error)msg('appStatus','Error: '+error.message,'error');else{msg('appStatus','Premio actualizado.','success');await load()}}
 async function openApp(session){let {data,error}=await sb.from('peña_members').select('name,role').eq('user_id',session.user.id).maybeSingle();if(error)throw error;if(!data){await sb.auth.signOut();throw Error('Cuenta sin vincular a un integrante. Contacta con Jose.')}member=data;$('login').style.display='none';$('app').style.display='block';$('welcome').textContent='Hola, '+data.name;$('role').textContent=data.role==='admin'?'Administrador · puedes editar premios':'Acceso de consulta';await load();if(channel)await sb.removeChannel(channel);channel=sb.channel('ninpatacon-live').on('postgres_changes',{event:'*',schema:'public',table:'ticket_numbers'},()=>load().catch(e=>msg('appStatus',e.message,'error'))).subscribe()}
-$('loginBtn').onclick=async()=>{ $('loginBtn').disabled=true;msg('loginStatus','Comprobando…');let {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});try{if(error)throw error;await openApp(data.session);msg('loginStatus','')}catch(e){msg('loginStatus',e.message,'error')}$('loginBtn').disabled=false};
+
+  $('autoBtn').onclick=async()=>{
+  $('autoBtn').disabled=true;
+  msg('autoStatus','Consultando premios…');
+  try{
+    const {data,error}=await sb.functions.invoke('consultar-premios');
+    if(error)throw error;
+    msg('autoStatus',data.message||'Consulta completada.','success');
+    await load();
+  }catch(e){
+    msg('autoStatus','Error: '+e.message,'error');
+  }finally{
+    $('autoBtn').disabled=false;
+  }
+};$('loginBtn').onclick=async()=>{ $('loginBtn').disabled=true;msg('loginStatus','Comprobando…');let {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});try{if(error)throw error;await openApp(data.session);msg('loginStatus','')}catch(e){msg('loginStatus',e.message,'error')}$('loginBtn').disabled=false};
 $('logout').onclick=async()=>{if(channel)await sb.removeChannel(channel);await sb.auth.signOut();$('app').style.display='none';$('login').style.display='block';$('password').value=''};
 sb.auth.getSession().then(async({data})=>{if(data.session)try{await openApp(data.session)}catch(e){msg('loginStatus',e.message,'error')}});
 </script></body></html>
